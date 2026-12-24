@@ -1,72 +1,100 @@
 <script setup lang="ts">
+import AppIcon from "./AppIcon.vue";
+import { nextTick, onMounted, onUnmounted, ref, watch } from "vue";
 import { useQueueState } from "../composables/useQueueState";
+import { fileTypeLabel } from "../processes";
 
-const { runs, queueOpen, queueError, runTitle, runState, cancelQueued, reveal } = useQueueState();
+const { runs, counts, queueOpen, queueError, runTitle, runState, cancel, reveal } = useQueueState();
+const bar = ref<HTMLElement | null>(null);
+const toggle = ref<HTMLButtonElement | null>(null);
+const panel = ref<HTMLElement | null>(null);
+
+function close() {
+  queueOpen.value = false;
+  toggle.value?.focus();
+}
+function onOutsidePointer(event: PointerEvent) {
+  if (queueOpen.value && !bar.value?.contains(event.target as Node)) queueOpen.value = false;
+}
+watch(queueOpen, async (open) => {
+  if (!open) return;
+  await nextTick();
+  panel.value?.focus();
+});
+onMounted(() => document.addEventListener("pointerdown", onOutsidePointer));
+onUnmounted(() => document.removeEventListener("pointerdown", onOutsidePointer));
 </script>
 
 <template>
-  <footer class="queue-bar">
-    <div class="signal-rail" aria-label="Process flow">
-      <span class="rail-node active">1<small>INPUT</small></span
-      ><span class="rail-line"></span><span class="rail-node">2<small>MODE</small></span>
-      <span class="rail-line"></span><span class="rail-node">3<small>PARAMETERS</small></span
-      ><span class="rail-line"></span> <span class="rail-node">4<small>OUTPUT</small></span
-      ><span class="rail-line"></span><span class="rail-node">5<small>RUN</small></span>
-    </div>
+  <footer ref="bar" class="queue-bar" @keydown.esc="queueOpen && close()">
+    <dl class="queue-counts">
+      <div :class="{ running: counts.running }">
+        <dt>Running</dt>
+        <dd>{{ counts.running }}</dd>
+      </div>
+      <div>
+        <dt>Waiting</dt>
+        <dd>{{ counts.waiting }}</dd>
+      </div>
+      <div>
+        <dt>Completed</dt>
+        <dd>{{ counts.completed }}</dd>
+      </div>
+      <div :class="{ failed: counts.failed }">
+        <dt>Failed</dt>
+        <dd>{{ counts.failed }}</dd>
+      </div>
+    </dl>
     <button
+      ref="toggle"
+      type="button"
       class="queue-toggle"
       aria-haspopup="dialog"
       :aria-expanded="queueOpen"
       @click="queueOpen = !queueOpen"
     >
-      <span class="queue-pulse" aria-hidden="true"></span
-      ><span
-        ><strong
-          >Queue ·
-          {{ runs.filter((run) => ["queued", "running"].includes(run.status)).length }}
-          active</strong
-        >
-        <small
-          >{{ runs.filter((run) => run.status === "completed").length }} completed this
-          session</small
-        ></span
-      >
-      <span class="chevron" aria-hidden="true">{{ queueOpen ? "⌄" : "⌃" }}</span>
+      Queue and results
+      <AppIcon :name="queueOpen ? 'chevron-down' : 'chevron-up'" />
     </button>
-    <section v-if="queueOpen" class="queue-popover" role="dialog" aria-label="Processing queue">
-      <div class="popover-head">
-        <strong>Queue and results</strong
-        ><button class="close-button" aria-label="Close queue" @click="queueOpen = false">×</button>
+    <section
+      v-if="queueOpen"
+      ref="panel"
+      class="queue-popover"
+      role="dialog"
+      aria-label="Queue and results"
+      tabindex="-1"
+    >
+      <p v-if="queueError" class="field-error" role="alert">{{ queueError }}</p>
+      <div v-if="!runs.length" class="empty-state">
+        <strong>No runs yet</strong>
+        <p>Run a process and its progress and results appear here.</p>
       </div>
-      <p v-if="queueError" class="field-error">{{ queueError }}</p>
-      <p v-if="!runs.length" class="empty-state">
-        <strong>No runs yet</strong><span>Submit a process to see its status here.</span>
-      </p>
       <div v-for="run in runs" :key="run.runId" class="job">
-        <span class="job-number" aria-hidden="true">{{
-          run.queuePosition !== undefined ? run.queuePosition + 1 : "·"
-        }}</span>
-        <span v-if="run.status === 'running'" class="job-spinner" aria-hidden="true"></span
-        ><span v-else class="status-dot" aria-hidden="true"></span>
-        <div>
-          <strong>{{ runTitle(run) }}</strong
-          ><small>{{ runState(run) }}</small
-          ><small v-if="run.error" class="field-error">{{ run.error }}</small>
-          <div v-if="run.artifacts?.length" class="job-artifacts">
-            <button
-              v-for="(artifact, index) in run.artifacts"
-              :key="artifact.path"
-              class="text-button"
-              @click="void reveal(run, index)"
+        <span class="job-state" :class="run.status" aria-hidden="true"></span>
+        <div class="job-copy">
+          <strong>{{ runTitle(run) }}</strong>
+          <small>{{ runState(run) }}</small>
+          <p v-if="run.error" class="field-error">{{ run.error }}</p>
+          <template v-for="(artifact, index) in run.artifacts" :key="artifact.path">
+            <details v-if="artifact.text !== undefined">
+              <summary>Show report</summary>
+              <pre class="report">{{ artifact.text.trim() || "The report is empty." }}</pre>
+            </details>
+            <small v-else-if="artifact.available === false"
+              >{{ artifact.path.split(/[\\/]/).pop() }} was moved or deleted</small
             >
-              Reveal {{ artifact.fileType ?? "artifact" }}
+            <button v-else type="button" class="text-button" @click="reveal(run, index)">
+              Reveal
+              {{ artifact.path.split(/[\\/]/).pop() || fileTypeLabel(artifact.fileType ?? "") }}
             </button>
-          </div>
+          </template>
         </div>
         <button
-          v-if="run.status === 'queued'"
+          v-if="run.status === 'queued' || run.status === 'running'"
+          type="button"
           class="cancel-button"
-          @click="void cancelQueued(run)"
+          :aria-label="`Cancel ${runTitle(run)}`"
+          @click="cancel(run)"
         >
           Cancel
         </button>
@@ -76,127 +104,132 @@ const { runs, queueOpen, queueError, runTitle, runState, cancelQueued, reveal } 
 </template>
 
 <style scoped>
-@reference "../styles.css";
-
 .queue-bar {
-  @apply relative z-10 flex h-18 items-center justify-between border-t border-muted px-7;
-  background: var(--surface);
-  flex-shrink: 0;
+  position: relative;
+  z-index: 10;
+  display: grid;
+  grid-template-columns: 1fr minmax(260px, 24vw);
+  gap: var(--rule);
+  height: 56px;
+  background: var(--line);
 }
-
-.signal-rail {
-  @apply flex items-center -mt-3;
-  width: min(590px, 65%);
+.queue-counts {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--rule);
+  margin: 0;
 }
-
-.rail-node {
-  @apply flex size-7 shrink-0 flex-col items-center justify-center rounded-full border border-muted text-[11px] text-dimmed;
-  font-family: "IBM Plex Mono", monospace;
-
-  & small {
-    @apply absolute mt-12 text-[8px] tracking-widest text-dimmed;
-  }
-
-  &.done,
-  &.active {
-    @apply border-primary text-primary;
-  }
+.queue-counts > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 16px;
+  background: var(--paper);
+  color: var(--muted);
+  font-size: 14px;
 }
-
-.rail-line {
-  @apply h-px flex-1 bg-muted;
-
-  &.done {
-    @apply bg-primary;
-  }
+.queue-counts dd {
+  margin: 0;
+  color: var(--ink);
+  font-size: 20px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
 }
-
-.queue-toggle,
-.job,
-.popover-head {
-  @apply flex items-center;
+.queue-counts .running {
+  background: var(--yellow);
 }
-
+.queue-counts .failed {
+  background: var(--red);
+}
+.queue-counts .running,
+.queue-counts .running dd {
+  color: var(--on-yellow);
+}
+.queue-counts .failed,
+.queue-counts .failed dd {
+  color: var(--on-red);
+}
 .queue-toggle {
-  @apply gap-3 border-0 bg-transparent text-left text-default transition-colors;
-
-  & strong,
-  & small {
-    @apply block;
-  }
-
-  & strong {
-    @apply text-sm;
-  }
-
-  & small {
-    @apply mt-0.5 text-[10px] text-muted;
-    font-family: "IBM Plex Mono", monospace;
-  }
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 18px;
+  border: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 700;
 }
-
-.queue-pulse {
-  @apply size-2 rounded-full bg-warning ring-4 ring-warning/15;
+.queue-toggle:hover {
+  background: var(--elevated);
 }
-
-.chevron {
-  @apply ml-2 text-muted;
+.queue-toggle:focus-visible {
+  outline-offset: -5px;
 }
-
 .queue-popover {
-  @apply fixed right-7 bottom-18 z-3 w-83 border border-muted bg-elevated p-4 shadow-2xl;
+  position: absolute;
+  right: 0;
+  bottom: 100%;
+  width: min(440px, 100vw);
+  max-height: min(60vh, 520px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: var(--rule) solid var(--line);
+  border-right: 0;
+  background: var(--panel);
+  outline: 0;
 }
-
-.popover-head {
-  @apply justify-between border-b border-muted pb-3;
+.queue-popover > .field-error {
+  margin: 0;
+  padding: 14px 16px;
 }
-
-.close-button {
-  @apply border-0 bg-transparent text-xl text-muted;
-}
-
 .job {
-  @apply gap-3 border-b border-muted py-3.5;
-
-  &:last-child {
-    @apply border-b-0 pb-0;
-  }
-
-  & > div {
-    @apply flex-1;
-  }
-
-  & strong,
-  & small {
-    @apply block;
-  }
-
-  & strong {
-    @apply text-sm;
-  }
-
-  & small {
-    @apply mt-1 text-[10px] text-muted;
-    font-family: "IBM Plex Mono", monospace;
-  }
+  display: grid;
+  grid-template-columns: 14px 1fr auto;
+  border-bottom: var(--rule-thin) solid var(--line);
 }
-
-.job-number {
-  @apply w-4 text-center text-[11px] text-dimmed;
-  font-family: "IBM Plex Mono", monospace;
+.job:last-child {
+  border-bottom: 0;
 }
-
-.job-spinner {
-  @apply size-3.5 animate-spin rounded-full border-2 border-muted border-t-primary;
+.job-state {
+  border-right: var(--rule-thin) solid var(--line);
+  background: var(--elevated);
 }
-
-.cancel-button {
-  @apply rounded-sm border border-error/50 bg-transparent px-2 py-1 text-[11px] text-error;
+.job-state.running,
+.job-state.cancelling {
+  background: var(--yellow);
 }
-
-@media (prefers-reduced-motion: reduce) {
-  .job-spinner {
-    @apply animate-none;
-  }
+.job-state.completed {
+  background: var(--blue);
+}
+.job-state.failed {
+  background: var(--red);
+}
+.job-copy {
+  min-width: 0;
+  padding: 12px 14px;
+}
+.job-copy strong,
+.job-copy small {
+  display: block;
+  overflow-wrap: anywhere;
+}
+.job-copy small {
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.job-copy .text-button {
+  display: block;
+  margin-top: 6px;
+  overflow-wrap: anywhere;
+}
+.job-copy details {
+  margin-top: 6px;
+}
+.job .cancel-button {
+  align-self: center;
+  margin-right: 14px;
 }
 </style>

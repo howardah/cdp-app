@@ -1,27 +1,45 @@
 <script setup lang="ts">
-defineProps<{ outputPath: string; issueFor: (field: string) => string | undefined }>();
-defineEmits<{ "update:outputPath": [value: string]; chooseOutput: []; touched: [] }>();
+import { writesFile } from "../../processes";
+import type { OutputDefinition } from "../../processes";
+import StepSection from "./StepSection.vue";
+
+defineProps<{
+  state?: string;
+  output: OutputDefinition;
+  outputPath: string;
+  issueFor: (field: string) => string | undefined;
+}>();
+defineEmits<{
+  "update:outputPath": [value: string];
+  chooseOutput: [];
+  touched: [field: string];
+}>();
 </script>
 <template>
-  <section class="form-section">
-    <div class="section-heading">
-      <span class="step-index">04</span>
-      <div>
-        <h2>Output</h2>
-        <p>Choose a new destination. Existing files are never overwritten.</p>
-      </div>
-    </div>
-    <div class="field">
-      <label for="output-path">Output path</label>
-      <div class="flex gap-2 [&>.secondary-button]:shrink-0 [&>input]:flex-1">
+  <StepSection
+    :number="4"
+    title="Output"
+    :hint="
+      writesFile(output)
+        ? 'A free name is suggested beside your input. Existing files are never overwritten.'
+        : 'This process writes no file. Its report appears below when it finishes.'
+    "
+    :state="state"
+  >
+    <div v-if="writesFile(output)" class="field">
+      <label for="output-path">Save as</label>
+      <div class="path-row">
         <input
           id="output-path"
           :value="outputPath"
           type="text"
-          placeholder="/path/to/result.wav"
+          spellcheck="false"
+          autocomplete="off"
+          placeholder="Choose a destination or type its path"
+          :aria-invalid="Boolean(issueFor('output'))"
+          aria-describedby="error-output"
           @input="$emit('update:outputPath', ($event.target as HTMLInputElement).value)"
-          @blur="$emit('touched')"
-          :aria-describedby="issueFor('output') ? 'error-output' : undefined"
+          @change="$emit('touched', 'output')"
         /><button type="button" class="secondary-button" @click="$emit('chooseOutput')">
           Choose…
         </button>
@@ -30,5 +48,5 @@ defineEmits<{ "update:outputPath": [value: string]; chooseOutput: []; touched: [
         {{ issueFor("output") }}
       </p>
     </div>
-  </section>
+  </StepSection>
 </template>

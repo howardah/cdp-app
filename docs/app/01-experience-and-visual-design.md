@@ -8,7 +8,7 @@ The interface explains musical consequences before command-line mechanics. CDP
 names, modes, units, and command previews remain visible as supporting evidence.
 
 The design's signature is a signal-flow rail connecting **Input**, **Mode**,
-**Parameters**, **Output**, and **Run**. It is structural rather than decorative:
+**Parameters**, **Output**, and **Run** in each process window. It is structural rather than decorative:
 each node shows incomplete, valid, queued, running, completed, or error state.
 Motion is limited to one progress traversal along this rail and is removed when
 the operating system requests reduced motion.
@@ -28,7 +28,7 @@ Default size: 1180 × 760 px. Minimum size: 820 × 600 px.
 │ Edit and mix    │ Analyze spectrum        │                                │
 │ Utilities       │ ...                     │              [Open process]    │
 ├─────────────────┴─────────────────────────┴────────────────────────────────┤
-│ Queue: 1 running · 2 waiting                              [View queue]      │
+│ Running 1 │ Waiting 2 │ Completed 0 │ Failed 0 │        [Queue and results] │
 └────────────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -68,9 +68,8 @@ existing result-reuse flow for handing files between process windows.
 - The left pane provides a searchable, keyboard-navigable recipe index. The
   right pane explains the outcome, suitable source material, ordered steps,
   handoff instructions, and cautions.
-- A patch-cord rail is the section's signature. Its numbered nodes encode real
-  execution order; teal-to-amber cable color distinguishes handoff from the
-  process form's live status rail without introducing a new palette.
+- Numbered blocks encode real execution order and take the color of each step's
+  process category; the strip below a step says what to hand to the next.
 - **Open process** validates the recipe's process and mode, then opens that mode
   with its safe catalog defaults. Recipe prose may suggest adjustments but does
   not silently prefill parameters.
@@ -205,29 +204,41 @@ not reordered in v1.
 - Bundle only required WOFF2 weights with the app. Use system fallbacks while
   fonts load and never depend on a network font service.
 
+### Composition
+
+The interface is composed like a Mondrian painting because the tool works the
+same way: independent modules held together by one structure.
+
+- Regions are flat panels on a black ground. The 6 px gap between them
+  (`--rule`) *is* the line, so lines never double up or miss a junction. Inside
+  a region, 2 px rules (`--rule-thin`) separate rows and outline controls.
+- Corners are square. There are no shadows, gradients, or rounded cards.
+- Large areas stay quiet; primaries appear as a few unequal blocks. Leftover
+  space is closed off by the grid rather than left trailing.
+
 ### Palette and semantic mapping
 
-| Token | Hex | Use |
-| --- | --- | --- |
-| Carbon | `#151A1E` | Dark canvas and strongest text in light mode |
-| Slate | `#242C32` | Dark elevated surfaces |
-| Mist | `#F2F5F5` | Light canvas and inverse text |
-| Signal teal | `#2EB6A6` | Primary action, valid flow, active selection |
-| Meter amber | `#DFA14A` | Queue, attention, caution |
-| Fault red | `#D85C65` | Validation and processing failures |
+Color always carries meaning, and is always paired with text or an icon.
 
-Create full shade ramps for custom `brand` and `meter` colors in Tailwind's
-`@theme`, then map Nuxt UI `primary` to `brand`, `warning` to `meter`, `error` to
-the red ramp, and `neutral` to a cool neutral ramp. Components and application
-markup use semantic utilities such as `bg-default`, `bg-elevated`,
-`text-default`, `text-muted`, and `border-muted`; raw palette classes are limited
-to the centralized theme definition.
+| Token | Light | Dark | Use |
+| --- | --- | --- | --- |
+| `--yellow` | `#F6CF2F` | same | Current selection, work in progress, cautions |
+| `--blue` | `#1450A0` | same | Primary action, completed step |
+| `--red` | `#C8102E` | same | Failure, invalid step, cancel |
+| `--paper` / `--panel` | `#F7F4EC` / `#FFFDF7` | `#232427` / `#2C2D31` | Regions / controls |
+| `--line` | `#111111` | `#000000` | Grid between and inside regions |
+| `--edge` | `#111111` | `#8B8B86` | Control outlines, which need contrast in both modes |
+| `--accent` / `--danger` | `#1450A0` / `#B00D26` | `#9CC1F5` / `#FF9B9B` | Colored text |
 
-Use one solid primary button per view. Secondary actions are neutral outline or
-ghost variants. The base radius is 6 px: enough to separate controls without
-making the application feel like a collection of soft cards. Dividers and
-alignment carry most grouping; `UCard` is reserved for results or genuine
-contained objects.
+Process categories reuse the same palette wherever a process appears: time
+domain is red, spectral is blue, edit and mix is yellow, utilities are unfilled.
+
+Tokens live in `src/styles/theme.css`, which also defines the `brand` and
+`meter` ramps that Nuxt UI maps to `primary` and `warning`. Components use the
+tokens, never raw colors.
+
+Use one solid primary button per view. Until someone picks a theme with the
+header toggle, the application follows the operating system.
 
 ### Motion and sound
 
@@ -259,6 +270,7 @@ contained objects.
   standalone Vue application, not a Nuxt application.
 - Prefer component variants and global theme configuration over repeated `ui`
   overrides. Inspect generated Vue theme files before overriding component slots.
-- Use locally installed Lucide icons with `i-lucide-*` names.
+- Use `AppIcon` for icons. It inlines the Lucide outlines the app needs; Nuxt
+  UI's own icon component fetches from a network service that the CSP blocks.
 - Use `UCommandPalette` for the optional command-style process finder, not as the
   only way to browse processes.

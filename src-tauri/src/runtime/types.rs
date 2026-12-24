@@ -17,6 +17,8 @@ pub struct RunProcessRequest {
 }
 #[derive(Debug, Clone)]
 pub struct CompiledCommand {
+    pub process_id: String,
+    pub mode_id: String,
     pub binary: BinaryId,
     pub program: PathBuf,
     pub args: Vec<OsString>,
@@ -43,6 +45,11 @@ pub enum RunStatus {
 #[serde(rename_all = "camelCase")]
 pub struct RunSnapshot {
     pub run_id: Uuid,
+    pub process_id: String,
+    pub mode_id: String,
+    /// Submission order; run ids are random and carry no ordering.
+    #[serde(skip)]
+    pub sequence: u64,
     pub status: RunStatus,
     pub queue_position: Option<usize>,
     pub error: Option<String>,
@@ -57,6 +64,9 @@ pub struct OutputArtifact {
     pub playable: bool,
     /// False when the result was moved or deleted after the run completed.
     pub available: bool,
+    /// Captured report for processes that print a result instead of writing a file.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub text: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub metadata: Option<InspectedMetadata>,
 }

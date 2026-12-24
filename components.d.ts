@@ -12,6 +12,8 @@ export {}
 declare module 'vue' {
   export interface GlobalComponents {
     AppHeader: typeof import('./src/components/AppHeader.vue')['default']
+    AppIcon: typeof import('./src/components/AppIcon.vue')['default']
+    NavigatorView: typeof import('./src/components/NavigatorView.vue')['default']
     ProcessInputSection: typeof import('./src/components/process/ProcessInputSection.vue')['default']
     ProcessModeSection: typeof import('./src/components/process/ProcessModeSection.vue')['default']
     ProcessOutputSection: typeof import('./src/components/process/ProcessOutputSection.vue')['default']
@@ -24,7 +26,8 @@ declare module 'vue' {
     RecipesView: typeof import('./src/components/RecipesView.vue')['default']
     RouterLink: typeof import('vue-router')['RouterLink']
     RouterView: typeof import('vue-router')['RouterView']
+    StepSection: typeof import('./src/components/process/StepSection.vue')['default']
+    StudioShell: typeof import('./src/components/StudioShell.vue')['default']
     UApp: typeof import('./node_modules/@nuxt/ui/dist/runtime/components/App.vue')['default']
-    UButton: typeof import('./node_modules/@nuxt/ui/dist/runtime/components/Button.vue')['default']
   }
 }

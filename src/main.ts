@@ -1,6 +1,6 @@
 import { createApp } from "vue";
 import "./styles.css";
-import "./process.css";
+import "./composables/useTheme";
 import App from "./App.vue";
 import { router } from "./router";
 import ui from "@nuxt/ui/vue-plugin";

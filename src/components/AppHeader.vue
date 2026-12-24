@@ -1,96 +1,126 @@
 <script setup lang="ts">
-defineProps<{ theme: "light" | "dark"; section: "navigator" | "recipes" }>();
-const emit = defineEmits<{ navigate: [section: "navigator" | "recipes"]; toggleTheme: [] }>();
+import AppIcon from "./AppIcon.vue";
+import { useTheme } from "../composables/useTheme";
+import { desktop } from "../services/runtime";
+
+const { theme, toggleTheme } = useTheme();
+const connected = desktop();
 </script>
 
 <template>
   <header class="topbar">
-    <div class="brand-lockup">
-      <span class="brand-mark" aria-hidden="true">⌁</span
-      ><span><strong>CDP</strong><small>DESKTOP STUDIO</small></span>
-    </div>
+    <div class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+    <div class="brand-name"><strong>CDP</strong><small>Desktop Studio</small></div>
     <nav class="section-switch" aria-label="Explore">
-      <UButton
-        variant="ghost"
-        color="neutral"
-        :class="{ active: section === 'navigator' }"
-        :aria-current="section === 'navigator' ? 'page' : undefined"
-        @click="emit('navigate', 'navigator')"
-        >Processes</UButton
-      >
-      <UButton
-        variant="ghost"
-        color="neutral"
-        :class="{ active: section === 'recipes' }"
-        :aria-current="section === 'recipes' ? 'page' : undefined"
-        @click="emit('navigate', 'recipes')"
-        >Recipes</UButton
-      >
+      <RouterLink :to="{ name: 'navigator' }" exact-active-class="active">Processes</RouterLink>
+      <RouterLink :to="{ name: 'recipes' }" exact-active-class="active">Recipes</RouterLink>
     </nav>
-    <div class="topbar-actions">
-      <span class="status-dot"></span><span class="ready-label">Runtime ready</span>
-      <UButton
-        color="neutral"
-        variant="ghost"
-        class="icon-button"
-        :aria-label="`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`"
-        @click="emit('toggleTheme')"
-        >{{ theme === "dark" ? "☼" : "☾" }}</UButton
-      >
+    <div class="topbar-field" aria-hidden="true"></div>
+    <div
+      class="runtime-status"
+      :title="connected ? undefined : 'Processing needs the desktop app; browsing works here.'"
+    >
+      <span class="status-square" :class="connected ? 'valid' : 'waiting'"></span>
+      <span>{{ connected ? "Runtime ready" : "Browser preview" }}</span>
     </div>
+    <button
+      class="theme-toggle"
+      type="button"
+      :aria-label="`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`"
+      @click="toggleTheme"
+    >
+      <AppIcon :name="theme === 'dark' ? 'sun' : 'moon'" />
+    </button>
   </header>
 </template>
 
 <style scoped>
-@reference "../styles.css";
-
 .topbar {
-  @apply flex h-18 items-center justify-between border-b border-muted px-7;
-  container-type: inline-size;
+  display: grid;
+  grid-template-columns: 64px auto auto minmax(0, 1fr) auto 64px;
+  gap: var(--rule);
+  height: 64px;
+  background: var(--line);
 }
-
-.brand-lockup,
-.topbar-actions,
-.section-switch {
-  @apply flex items-center;
+.topbar > * {
+  background: var(--paper);
 }
-
+/* The mark is the interface in miniature: unequal modules held by one grid. */
 .brand-mark {
-  @apply mr-3 text-3xl leading-none text-primary;
+  display: grid;
+  grid-template: 3fr 2fr / 2fr 3fr;
+  gap: 4px;
+  background: var(--line);
 }
-
-.brand-lockup {
-  & strong {
-    @apply block text-sm font-bold tracking-[0.1em];
-  }
-
-  & small {
-    @apply mt-0.5 block text-[10px] tracking-[0.13em] text-muted;
-    font-family: "IBM Plex Mono", monospace;
-  }
+.brand-mark i:nth-child(1) {
+  background: var(--yellow);
 }
-
+.brand-mark i:nth-child(2) {
+  background: var(--red);
+}
+.brand-mark i:nth-child(3) {
+  background: var(--paper);
+}
+.brand-mark i:nth-child(4) {
+  background: var(--blue);
+}
+.brand-name {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 0 22px 0 16px;
+}
+.brand-name strong {
+  font-size: 18px;
+  line-height: 1.1;
+  letter-spacing: 0.06em;
+}
+.brand-name small {
+  color: var(--muted);
+  font-size: 12px;
+}
 .section-switch {
-  @apply gap-1 rounded-md border border-muted bg-muted p-1;
-
-  & :deep(button) {
-    @apply min-h-7 rounded-sm px-4 text-xs font-bold tracking-wide text-muted;
-  }
-
-  & :deep(button.active) {
-    @apply bg-elevated text-primary ring-1 ring-muted;
-  }
+  display: flex;
+  gap: var(--rule);
+  background: var(--line);
 }
-
-.topbar-actions {
-  @apply gap-3 text-sm text-muted;
+.section-switch a {
+  display: grid;
+  place-items: center;
+  padding: 0 24px;
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 700;
 }
-
-.status-dot {
-  @apply size-2 rounded-full bg-primary ring-4 ring-primary/15;
+.section-switch a:hover {
+  background: var(--elevated);
 }
-
-.icon-button {
-  @apply ml-4 text-xl text-muted;
+.section-switch a.active {
+  background: var(--yellow);
+  color: var(--on-yellow);
+}
+.section-switch a:focus-visible {
+  outline-offset: -5px;
+}
+.runtime-status {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 18px;
+  color: var(--muted);
+  font-size: 14px;
+}
+.theme-toggle {
+  display: grid;
+  place-items: center;
+  border: 0;
+  color: var(--ink);
+}
+.theme-toggle:hover {
+  background: var(--elevated);
+}
+.theme-toggle:focus-visible {
+  outline-offset: -5px;
 }
 </style>

@@ -4,67 +4,60 @@
   *::after {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }
-@media (max-width: 960px) {
-  .workspace {
-    grid-template-columns: 170px minmax(290px, 1fr) minmax(300px, 0.9fr);
-  }
-  .category-panel,
-  .process-panel,
-  .detail-panel {
-    padding: 23px 19px;
-  }
+@media (max-width: 1080px) {
   .type-badges {
     display: none;
   }
-  .ready-label {
-    display: none;
-  }
-  .recipe-detail {
-    padding-right: 30px;
-    padding-left: 30px;
-  }
 }
-/* Keep the navigator at its documented desktop minimum while allowing a process window
-   to honor its smaller 640 px minimum. */
-body {
-  min-width: 0;
-}
-.workspace,
-.topbar,
-.queue-bar {
-  min-width: 820px;
-}
-.mobile-filter {
-  display: none;
-}
-@media (max-width: 900px) {
-  .mobile-filter {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    height: 60px;
-    min-width: 820px;
-    padding: 12px 20px;
-    border-bottom: 1px solid var(--line);
-    background: var(--surface);
-    color: var(--muted);
-    font-size: 13px;
-  }
-  .mobile-filter select {
-    min-width: 220px;
-    padding: 8px 10px;
-    border: 1px solid var(--line);
-    border-radius: 4px;
-    background: var(--elevated);
-    color: inherit;
+/* Categories fold into a menu, leaving the list and details side by side. */
+@media (max-width: 960px) {
+  .workspace {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   }
   .category-panel {
     display: none;
   }
-  .workspace {
-    grid-template-columns: minmax(340px, 1fr) minmax(360px, 1fr);
-    height: 100%;
+  .category-filter {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    color: var(--muted);
+    font-size: 14px;
+  }
+  .category-filter select {
+    flex: 1;
+    min-width: 0;
+    height: 40px;
+    padding: 0 10px;
+    border: var(--rule-thin) solid var(--edge);
+    background: var(--panel);
+    color: var(--ink);
+  }
+}
+/* The navigator also appears inside narrower process windows when reusing a result. */
+@media (max-width: 760px) {
+  .runtime-status {
+    display: none !important;
+  }
+  .topbar {
+    grid-template-columns: 64px auto auto minmax(0, 1fr) 64px !important;
+  }
+  .detail-title {
+    grid-template-columns: 1fr 64px;
+  }
+  .detail-title h2 {
+    font-size: 25px;
+  }
+  .recipes-workspace {
+    grid-template-columns: 230px minmax(0, 1fr);
+  }
+  .recipe-patch li {
+    grid-template-columns: 48px minmax(0, 1fr) 84px;
+  }
+  .search-box kbd {
+    display: none;
   }
 }

@@ -9,7 +9,6 @@ export interface ValidationIssue {
   field: string;
   message: string;
 }
-const pathValue = (request: RunProcessRequest, ref: string) => request.inputs[ref]?.[0];
 
 export function validateRequest(
   process: ProcessDefinition,
@@ -18,7 +17,7 @@ export function validateRequest(
 ): ValidationIssue[] {
   const issues: ValidationIssue[] = [];
   for (const input of mode.inputs) {
-    const values = request.inputs[input.id] ?? [];
+    const values = (request.inputs[input.id] ?? []).filter((path) => path.trim());
     if (values.length < input.minItems)
       issues.push({
         field: `input.${input.id}`,
@@ -79,7 +78,6 @@ export function validateRequest(
     }
   }
   void process;
-  void pathValue;
   return issues;
 }
 function resolveValue(
@@ -98,26 +96,23 @@ function validateParameter(
 ): void {
   const parameter = mode.parameters.find((item) => item.id === id);
   if (!parameter) return;
-  if ((parameter.kind === "number" || parameter.kind === "integer") && value.kind === "number") {
-    if (
-      !Number.isFinite(value.value) ||
-      (parameter.kind === "integer" && !Number.isInteger(value.value))
-    )
-      issues.push({
-        field: `parameter.${id}`,
-        message: `${parameter.label} must be a valid ${parameter.kind}.`,
-      });
+  const numeric =
+    parameter.kind === "number" ||
+    parameter.kind === "integer" ||
+    parameter.kind === "numberOrBreakpoint";
+  if (numeric && value.kind === "number") {
+    const field = `parameter.${id}`;
+    if (!Number.isFinite(value.value))
+      issues.push({ field, message: `${parameter.label} needs a number.` });
+    else if (parameter.kind === "integer" && !Number.isInteger(value.value))
+      issues.push({ field, message: `${parameter.label} must be a whole number.` });
     if (parameter.min !== undefined && value.value < parameter.min)
-      issues.push({
-        field: `parameter.${id}`,
-        message: `${parameter.label} must be at least ${parameter.min}.`,
-      });
+      issues.push({ field, message: `${parameter.label} must be at least ${parameter.min}.` });
     if (parameter.max !== undefined && value.value > parameter.max)
-      issues.push({
-        field: `parameter.${id}`,
-        message: `${parameter.label} must be at most ${parameter.max}.`,
-      });
+      issues.push({ field, message: `${parameter.label} must be at most ${parameter.max}.` });
   }
+  if (value.kind === "file" && !value.path.trim())
+    issues.push({ field: `parameter.${id}`, message: `Choose a file for ${parameter.label}.` });
   if (
     parameter.kind === "choice" &&
     value.kind === "choice" &&

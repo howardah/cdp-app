@@ -1,74 +1,90 @@
 <script setup lang="ts">
-type Artifact = {
-  path: string;
-  fileType?: string;
-  sizeBytes?: number;
-  playable?: boolean;
-  unavailable?: boolean;
-};
-defineProps<{ artifacts: Artifact[]; artifactMessage: string; audioUrl: string }>();
+import { nextTick, ref, watch } from "vue";
+import { fileTypeLabel } from "../../processes";
+import type { RunArtifact } from "../../services/runtime";
+
+const props = defineProps<{
+  artifacts: RunArtifact[];
+  artifactMessage: string;
+  audioUrl: string;
+}>();
 defineEmits<{
   play: [index: number];
   reveal: [index: number];
   locate: [index: number];
-  reuse: [artifact: Artifact];
-  audioPlay: [];
-  audioPause: [];
+  reuse: [artifact: RunArtifact];
 }>();
+
+const section = ref<HTMLElement | null>(null);
+watch(
+  () => props.artifacts.length,
+  async (count) => {
+    if (!count) return;
+    await nextTick();
+    section.value?.scrollIntoView({ block: "nearest" });
+  },
+);
+const fileName = (path: string) => path.split(/[\\/]/).pop() || path;
+const size = (bytes: number) =>
+  bytes < 1024 * 1024
+    ? `${Math.max(1, Math.round(bytes / 1024))} KB`
+    : `${(bytes / 1024 / 1024).toFixed(1)} MB`;
 </script>
 <template>
-  <section v-if="artifacts.length" class="result-section" aria-live="polite">
-    <h2>Results</h2>
-    <p v-if="artifactMessage" class="field-help">{{ artifactMessage }}</p>
+  <section v-if="artifacts.length" ref="section" class="results" aria-label="Results">
+    <h3>Results</h3>
+    <p v-if="artifactMessage" class="field-error" role="status">{{ artifactMessage }}</p>
     <div
       v-for="(artifact, index) in artifacts"
       :key="`${artifact.path}-${index}`"
       class="result-artifact"
     >
-      <div>
-        <strong>{{ artifact.path }}</strong
-        ><small
-          >{{ artifact.fileType ?? "artifact"
-          }}<span v-if="artifact.sizeBytes">
-            · {{ Math.max(1, Math.round(artifact.sizeBytes / 1024)) }} KB</span
-          ></small
-        >
-      </div>
-      <div class="artifact-actions">
-        <button
-          v-if="artifact.playable && !artifact.unavailable"
-          type="button"
-          class="secondary-button"
-          @click="$emit('play', index)"
-        >
-          Play</button
-        ><button
-          v-if="!artifact.unavailable"
-          type="button"
-          class="secondary-button"
-          @click="$emit('reveal', index)"
-        >
-          Reveal in file manager</button
-        ><button
-          v-if="!artifact.unavailable"
-          type="button"
-          class="secondary-button"
-          @click="$emit('reuse', artifact)"
-        >
-          Use as input</button
-        ><button v-else type="button" class="secondary-button" @click="$emit('locate', index)">
-          Locate file
-        </button>
-      </div>
+      <pre v-if="artifact.text !== undefined" class="report">{{
+        artifact.text.trim() || "The report is empty."
+      }}</pre>
+      <template v-else>
+        <div>
+          <strong :title="artifact.path">{{ fileName(artifact.path) }}</strong>
+          <small>{{
+            artifact.available === false
+              ? "Moved or deleted"
+              : [
+                  fileTypeLabel(artifact.fileType ?? "file"),
+                  artifact.sizeBytes ? size(artifact.sizeBytes) : "",
+                ]
+                  .filter(Boolean)
+                  .join(", ")
+          }}</small>
+        </div>
+        <div class="artifact-actions">
+          <button
+            v-if="artifact.available === false"
+            type="button"
+            class="secondary-button"
+            @click="$emit('locate', index)"
+          >
+            Locate file
+          </button>
+          <template v-else>
+            <button
+              v-if="artifact.playable"
+              type="button"
+              class="secondary-button"
+              @click="$emit('play', index)"
+            >
+              Play
+            </button>
+            <button type="button" class="secondary-button" @click="$emit('reveal', index)">
+              Reveal
+            </button>
+            <button type="button" class="secondary-button" @click="$emit('reuse', artifact)">
+              Use as input
+            </button>
+          </template>
+        </div>
+      </template>
     </div>
-    <audio
-      v-if="audioUrl"
-      :src="audioUrl"
-      controls
-      preload="none"
-      @play="$emit('audioPlay')"
-      @pause="$emit('audioPause')"
-      @ended="$emit('audioPause')"
-    ></audio>
+    <!-- Only appears after pressing Play, so starting at once is what was asked for. -->
+    <audio v-if="audioUrl" :key="audioUrl" :src="audioUrl" controls autoplay></audio>
   </section>
 </template>

@@ -1,25 +1,67 @@
-/* CDP palette mapped to Nuxt UI semantic colors in vite.config.ts. */
+/*
+ * One palette for the whole interface. Nuxt UI's `primary` and `warning` map to
+ * the brand and meter ramps in vite.config.ts; the interface itself uses the
+ * semantic tokens below.
+ */
 @theme static {
-  --color-brand-50: #effcf9;
-  --color-brand-100: #d6f7f1;
-  --color-brand-200: #afece2;
-  --color-brand-300: #78ded1;
-  --color-brand-400: #48c9ba;
-  --color-brand-500: #2eb6a6;
-  --color-brand-600: #229487;
-  --color-brand-700: #1d766e;
-  --color-brand-800: #1c5e59;
-  --color-brand-900: #1b4e4a;
-  --color-brand-950: #0e2f2d;
-  --color-meter-50: #fff9eb;
-  --color-meter-100: #fff0c7;
-  --color-meter-200: #ffdf8a;
-  --color-meter-300: #f8c35b;
-  --color-meter-400: #dfa14a;
-  --color-meter-500: #c9852d;
-  --color-meter-600: #a96422;
-  --color-meter-700: #884a20;
-  --color-meter-800: #713d20;
-  --color-meter-900: #60351e;
-  --color-meter-950: #371b0d;
+  --color-brand-50: #eef4fc;
+  --color-brand-100: #d8e5f7;
+  --color-brand-200: #b3ccef;
+  --color-brand-300: #8fb8f2;
+  --color-brand-400: #4d86cf;
+  --color-brand-500: #1450a0;
+  --color-brand-600: #114489;
+  --color-brand-700: #0e3970;
+  --color-brand-800: #0b2d59;
+  --color-brand-900: #082244;
+  --color-brand-950: #05152b;
+  --color-meter-50: #fffbe8;
+  --color-meter-100: #fef5c3;
+  --color-meter-200: #fcea8b;
+  --color-meter-300: #f9dd55;
+  --color-meter-400: #f6cf2f;
+  --color-meter-500: #d9b012;
+  --color-meter-600: #ab880b;
+  --color-meter-700: #7d6209;
+  --color-meter-800: #5c480b;
+  --color-meter-900: #443609;
+  --color-meter-950: #261d03;
+}
+
+:root {
+  --ui-radius: 0;
+  /* Lines: a heavy grid between regions, a light one inside them. */
+  --rule: 6px;
+  --rule-thin: 2px;
+  --line: #111;
+  --edge: #111;
+
+  /* Yellow selects, blue acts and confirms, red stops and warns. */
+  --red: #c8102e;
+  --blue: #1450a0;
+  --yellow: #f6cf2f;
+  --on-red: #fff;
+  --on-blue: #fff;
+  --on-yellow: #111;
+
+  --paper: #f7f4ec;
+  --panel: #fffdf7;
+  --elevated: #eae5d8;
+  --ink: #141414;
+  --muted: #55524a;
+  --faint: #6b675d;
+  --accent: #1450a0;
+  --danger: #b00d26;
+}
+:root.dark {
+  --line: #000;
+  --edge: #8b8b86;
+  --paper: #232427;
+  --panel: #2c2d31;
+  --elevated: #3a3b40;
+  --ink: #f4f1e8;
+  --muted: #c2bfb5;
+  --faint: #a8a59b;
+  --accent: #9cc1f5;
+  --danger: #ff9b9b;
 }

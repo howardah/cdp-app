@@ -2,12 +2,23 @@
 //! Manifests are data, never executable command fragments.
 pub mod types;
 
-use std::collections::HashSet;
+use std::{collections::HashSet, sync::OnceLock};
 use types::ProcessDefinition;
 
 /// Embed the reviewed manifests so catalog behavior is independent of cwd or
 /// user-controlled files.
-pub fn bundled_catalog() -> Result<Vec<ProcessDefinition>, String> {
+///
+/// The manifests are compiled in, so they are parsed and validated once and
+/// shared by every command for the lifetime of the process.
+pub fn bundled_catalog() -> Result<&'static [ProcessDefinition], String> {
+    static CATALOG: OnceLock<Result<Vec<ProcessDefinition>, String>> = OnceLock::new();
+    CATALOG
+        .get_or_init(parse_bundled_catalog)
+        .as_deref()
+        .map_err(Clone::clone)
+}
+
+fn parse_bundled_catalog() -> Result<Vec<ProcessDefinition>, String> {
     load_catalog(&[
         include_str!("../../../src/processes/definitions/modify-speed.json"),
         include_str!("../../../src/processes/definitions/modify-loudness.json"),

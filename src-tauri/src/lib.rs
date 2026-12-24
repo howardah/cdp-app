@@ -12,10 +12,10 @@ fn get_process_catalog(
     if window.label() != "main" && !window.label().starts_with("process-") {
         return Err("catalog is unavailable to this window".into());
     }
-    catalog::bundled_catalog()
+    catalog::bundled_catalog().map(<[_]>::to_vec)
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 fn preview_process(
     window: tauri::WebviewWindow,
     request: runtime::RunProcessRequest,
@@ -24,9 +24,9 @@ fn preview_process(
         return Err("process preview requires a process window".into());
     }
     let catalog = catalog::bundled_catalog()?;
-    runtime::validate_request_files(&catalog, &request)?;
+    runtime::validate_request_files(catalog, &request)?;
     let (_, preview) = runtime::compile_request(
-        &catalog,
+        catalog,
         &request,
         std::path::PathBuf::from("<packaged-cdp>"),
     )?;
@@ -46,7 +46,7 @@ fn open_process_window(
     let catalog = catalog::bundled_catalog()?;
     let instance = Uuid::new_v4();
     let label = format!("process-{instance}");
-    let url = process_window_url(&catalog, &process_id, mode_id.as_deref(), instance)?;
+    let url = process_window_url(catalog, &process_id, mode_id.as_deref(), instance)?;
     tauri::WebviewWindowBuilder::new(&app, &label, tauri::WebviewUrl::App(url.into()))
         .title("CDP Process")
         .inner_size(760.0, 820.0)
@@ -115,7 +115,7 @@ fn process_window_url(
     ))
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 fn list_runs(
     state: tauri::State<'_, runtime::SharedRunRegistry>,
 ) -> Result<Vec<runtime::RunSnapshot>, String> {
@@ -124,7 +124,7 @@ fn list_runs(
         .map_err(|_| "run registry unavailable".into())
         .map(|runs| runs.list())
 }
-#[tauri::command]
+#[tauri::command(async)]
 fn get_run(
     run_id: Uuid,
     state: tauri::State<'_, runtime::SharedRunRegistry>,
@@ -161,7 +161,7 @@ struct InspectedFile {
     sample_format: Option<String>,
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 fn inspect_file(
     _app: tauri::AppHandle,
     path: std::path::PathBuf,
@@ -174,20 +174,9 @@ fn inspect_file(
     if !metadata.is_file() {
         return Err("input path is not a regular file".into());
     }
-    let extension = canonical
-        .extension()
-        .and_then(|e| e.to_str())
-        .unwrap_or("")
-        .to_ascii_lowercase();
-    let file_type = match extension.as_str() {
-        "wav" | "aif" | "aiff" => catalog::types::CdpFileType::Soundfile,
-        "ana" => catalog::types::CdpFileType::AnalysisAna,
-        "pvx" => catalog::types::CdpFileType::AnalysisPvx,
-        "brk" | "bpf" => catalog::types::CdpFileType::Breakpoint,
-        "txt" => catalog::types::CdpFileType::TextData,
-        _ => return Err("file type is not recognized; choose a supported CDP file".into()),
-    };
-    if !expected_types.is_empty() && !expected_types.contains(&file_type) {
+    let file_type = runtime::file_type_for_path(&canonical)
+        .ok_or("file type is not recognized; choose a supported CDP file")?;
+    if !expected_types.is_empty() && !file_type.is_accepted_by(&expected_types) {
         return Err("file type is incompatible with this input".into());
     }
     if matches!(file_type, catalog::types::CdpFileType::Breakpoint) {
@@ -225,7 +214,7 @@ fn inspect_file(
     })
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 fn suggest_output_path(
     process_id: String,
     mode_id: String,
@@ -268,7 +257,7 @@ fn suggest_output_path(
         .map(|p| p.to_string_lossy().into_owned())
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 fn enqueue_process(
     _app: tauri::AppHandle,
     window: tauri::WebviewWindow,
@@ -279,7 +268,7 @@ fn enqueue_process(
         return Err("processing requires a process window".into());
     }
     let catalog = catalog::bundled_catalog()?;
-    runtime::validate_request_files(&catalog, &request)?;
+    runtime::validate_request_files(catalog, &request)?;
     let process = catalog
         .iter()
         .find(|p| p.id == request.process_id)
@@ -318,7 +307,7 @@ fn enqueue_process(
     }
     runtime::validate_metadata_constraints(mode, &metadata)?;
     runtime::evaluate_constraints(mode, &request.parameters, &metadata)?;
-    let (command, _) = runtime::compile_request(&catalog, &request, binary)?;
+    let (command, _) = runtime::compile_request(catalog, &request, binary)?;
     state
         .lock()
         .map_err(|_| "run registry unavailable".to_string())?
@@ -341,11 +330,14 @@ fn reveal_artifact(
         .artifacts
         .get(artifact_index)
         .ok_or("artifact not found")?;
-    if artifact.path != "<stdout>" && !std::path::Path::new(&artifact.path).is_file() {
+    if artifact.path == "<stdout>" {
+        return Err("this report was not written to a file".into());
+    }
+    if !std::path::Path::new(&artifact.path).is_file() {
         return Err("artifact is missing; it may have been moved or deleted".into());
     }
     app.opener()
-        .open_path(&artifact.path, None::<&str>)
+        .reveal_item_in_dir(&artifact.path)
         .map_err(|e| e.to_string())
 }
 
@@ -461,7 +453,7 @@ mod tests {
     fn process_window_url_accepts_a_mode_from_the_process() {
         let catalog = catalog::bundled_catalog().expect("catalog should load");
         let instance = Uuid::nil();
-        let url = process_window_url(&catalog, "modify-speed", Some("semitones"), instance)
+        let url = process_window_url(catalog, "modify-speed", Some("semitones"), instance)
             .expect("recipe mode should be valid");
         assert_eq!(
             url,
@@ -472,7 +464,7 @@ mod tests {
     #[test]
     fn process_window_url_rejects_a_mode_from_another_process() {
         let catalog = catalog::bundled_catalog().expect("catalog should load");
-        let error = process_window_url(&catalog, "modify-speed", Some("normalise"), Uuid::nil())
+        let error = process_window_url(catalog, "modify-speed", Some("normalise"), Uuid::nil())
             .expect_err("a mismatched mode must be rejected");
         assert_eq!(error, "unknown mode for process");
     }
