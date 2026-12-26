@@ -63,7 +63,6 @@ watch([query, category], () => list.value?.scrollTo({ top: 0 }));
         <span>{{ categoryLabel(item) }}</span>
         <span class="category-count">{{ categoryCounts[item] }}</span>
       </button>
-      <div class="category-field" aria-hidden="true"><i></i><i></i><i></i></div>
     </aside>
 
     <section class="process-panel" aria-label="Processes">
@@ -202,9 +201,6 @@ watch([query, category], () => list.value?.scrollTo({ top: 0 }));
             <li v-for="use in selected.useCases" :key="use">{{ use }}</li>
           </ul>
         </section>
-        <div class="detail-field" aria-hidden="true">
-          <i></i><i :class="selected.category"></i><i></i><i></i>
-        </div>
       </div>
       <button
         id="open-process"

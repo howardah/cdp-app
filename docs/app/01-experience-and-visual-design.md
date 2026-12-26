@@ -213,8 +213,9 @@ same way: independent modules held together by one structure.
   (`--rule`) *is* the line, so lines never double up or miss a junction. Inside
   a region, 2 px rules (`--rule-thin`) separate rows and outline controls.
 - Corners are square. There are no shadows, gradients, or rounded cards.
-- Large areas stay quiet; primaries appear as a few unequal blocks. Leftover
-  space is closed off by the grid rather than left trailing.
+- Large areas stay quiet; primaries appear as a few unequal blocks. Every
+  line separates two pieces of content; blank space is left open, never
+  subdivided or filled for decoration.
 
 ### Palette and semantic mapping
 

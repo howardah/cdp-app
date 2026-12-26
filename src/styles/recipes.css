@@ -48,16 +48,12 @@
 .recipe-detail {
   display: flex;
   flex-direction: column;
-  gap: var(--rule);
   overflow-y: auto;
   overscroll-behavior: contain;
 }
-.recipes-workspace > .recipe-detail:not(:empty) {
-  background: var(--line);
-}
 .recipe-detail > * {
   flex: none;
-  background: var(--paper);
+  border-bottom: var(--rule) solid var(--line);
 }
 .recipe-detail-header {
   padding: 34px 28px 24px;
@@ -165,7 +161,4 @@
   color: var(--muted);
   font-size: 14px;
   line-height: 1.45;
-}
-.recipe-detail > .recipe-field {
-  flex: 1 0 0;
 }

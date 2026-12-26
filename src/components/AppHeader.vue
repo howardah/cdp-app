@@ -15,7 +15,6 @@ const connected = desktop();
       <RouterLink :to="{ name: 'navigator' }" exact-active-class="active">Processes</RouterLink>
       <RouterLink :to="{ name: 'recipes' }" exact-active-class="active">Recipes</RouterLink>
     </nav>
-    <div class="topbar-field" aria-hidden="true"></div>
     <div
       class="runtime-status"
       :title="connected ? undefined : 'Processing needs the desktop app; browsing works here.'"
@@ -37,7 +36,7 @@ const connected = desktop();
 <style scoped>
 .topbar {
   display: grid;
-  grid-template-columns: 64px auto auto minmax(0, 1fr) auto 64px;
+  grid-template-columns: 64px auto auto minmax(0, 1fr) 64px;
   gap: var(--rule);
   height: 64px;
   background: var(--line);
@@ -106,6 +105,7 @@ const connected = desktop();
 .runtime-status {
   display: flex;
   align-items: center;
+  justify-content: flex-end;
   gap: 10px;
   padding: 0 18px;
   color: var(--muted);

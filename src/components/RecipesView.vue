@@ -140,7 +140,6 @@ watch(selected, () => detail.value?.scrollTo({ top: 0 }));
         <h3>Before you begin</h3>
         <p v-for="caution in selected.cautions" :key="caution">{{ caution }}</p>
       </section>
-      <div class="recipe-field" aria-hidden="true"></div>
     </article>
     <div v-else class="recipe-detail"></div>
   </section>

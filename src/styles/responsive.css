@@ -39,11 +39,8 @@
 }
 /* The navigator also appears inside narrower process windows when reusing a result. */
 @media (max-width: 760px) {
-  .runtime-status {
-    display: none !important;
-  }
-  .topbar {
-    grid-template-columns: 64px auto auto minmax(0, 1fr) 64px !important;
+  .runtime-status > * {
+    display: none;
   }
   .detail-title {
     grid-template-columns: 1fr 64px;
