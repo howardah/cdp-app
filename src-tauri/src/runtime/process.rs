@@ -27,11 +27,20 @@ impl ProcessRunner for PackagedRunner {
         if matches!(command.output_definition, OutputDefinition::StdoutReport) {
             process.stdout(Stdio::piped());
         }
-        let child = process
+        let mut child = process
             .spawn()
             .map_err(|e| format!("could not start CDP process: {e}"))?;
+        // Drain the report while the process runs: a child that fills the pipe
+        // buffer would otherwise block forever waiting for a reader.
+        let report = child.stdout.take().map(|mut pipe| {
+            thread::spawn(move || {
+                let mut stdout = Vec::new();
+                pipe.read_to_end(&mut stdout).map(|_| stdout)
+            })
+        });
         Ok(Box::new(ChildProcess {
             child,
+            report,
             output: command.output.clone(),
             output_definition: command.output_definition.clone(),
             generic_before: command
@@ -50,6 +59,7 @@ impl ProcessRunner for PackagedRunner {
 }
 struct ChildProcess {
     child: Child,
+    report: Option<thread::JoinHandle<std::io::Result<Vec<u8>>>>,
     output: Option<PathBuf>,
     output_definition: OutputDefinition,
     generic_before: Vec<PathBuf>,
@@ -97,20 +107,25 @@ impl RunningProcess for ChildProcess {
                 size_bytes: size,
                 playable: file_type_for_path(path) == Some(CdpFileType::Soundfile),
                 available: true,
+                text: None,
                 metadata: None,
             }]));
         }
         if matches!(self.output_definition, OutputDefinition::StdoutReport) {
-            let mut stdout = Vec::new();
-            if let Some(pipe) = self.child.stdout.as_mut() {
-                pipe.read_to_end(&mut stdout).map_err(|e| e.to_string())?;
-            }
+            let stdout = match self.report.take() {
+                Some(reader) => reader
+                    .join()
+                    .map_err(|_| "could not read the process report".to_string())?
+                    .map_err(|e| e.to_string())?,
+                None => Vec::new(),
+            };
             return Ok(Some(vec![OutputArtifact {
                 path: "<stdout>".into(),
                 file_type: CdpFileType::TextData,
                 size_bytes: stdout.len() as u64,
                 playable: false,
                 available: true,
+                text: Some(String::from_utf8_lossy(&stdout).into_owned()),
                 metadata: None,
             }]));
         }
@@ -150,6 +165,7 @@ fn artifact_for_path(path: PathBuf) -> OutputArtifact {
         size_bytes,
         playable: file_type_for_path(&path) == Some(CdpFileType::Soundfile),
         available: true,
+        text: None,
         metadata: None,
     }
 }

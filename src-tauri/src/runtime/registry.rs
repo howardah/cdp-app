@@ -14,6 +14,7 @@ pub struct RunRegistry {
     queue: VecDeque<QueuedRun>,
     active: Option<Uuid>,
     accepting: bool,
+    next_sequence: u64,
 }
 impl RunRegistry {
     pub fn new() -> Self {
@@ -28,17 +29,22 @@ impl RunRegistry {
         }
         let id = Uuid::new_v4();
         let position = self.queue.len();
-        self.queue.push_back(QueuedRun { id, command });
+        let sequence = self.next_sequence;
+        self.next_sequence += 1;
         self.runs.insert(
             id,
             RunSnapshot {
                 run_id: id,
+                process_id: command.process_id.clone(),
+                mode_id: command.mode_id.clone(),
+                sequence,
                 status: RunStatus::Queued,
                 queue_position: Some(position),
                 error: None,
                 artifacts: vec![],
             },
         );
+        self.queue.push_back(QueuedRun { id, command });
         Ok(RunAccepted {
             run_id: id,
             queue_position: position,
@@ -107,6 +113,7 @@ impl RunRegistry {
     pub fn get(&self, id: Uuid) -> Option<RunSnapshot> {
         self.runs.get(&id).cloned().map(refresh_snapshot)
     }
+    /// Every run of this session, most recently submitted first.
     pub fn list(&self) -> Vec<RunSnapshot> {
         let mut runs = self
             .runs
@@ -114,7 +121,7 @@ impl RunRegistry {
             .cloned()
             .map(refresh_snapshot)
             .collect::<Vec<_>>();
-        runs.sort_by_key(|run| run.run_id);
+        runs.sort_by_key(|run| std::cmp::Reverse(run.sequence));
         runs
     }
     pub fn shutdown(&mut self) {

@@ -1,88 +1,185 @@
 :root {
   font-family: "Atkinson Hyperlegible", system-ui, sans-serif;
-  color: #e5ecec;
-  background: #151a1e;
+  color: var(--ink);
+  background: var(--paper);
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
 }
-* {
-  box-sizing: border-box;
-}
 body {
   margin: 0;
-  min-width: 820px;
-  min-height: 600px;
+  background: var(--paper);
+  color: var(--ink);
 }
 button,
-input {
+input,
+select {
   font: inherit;
 }
-button {
+button,
+select,
+summary {
   cursor: pointer;
 }
-button:focus-visible,
-input:focus-visible,
-[tabindex]:focus-visible {
-  outline: 2px solid #2eb6a6;
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+:is(button, a, input, select, summary, [tabindex]):focus-visible {
+  outline: 3px solid var(--accent);
   outline-offset: 2px;
+}
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+h1,
+h2 {
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+h3 {
+  font-size: 14px;
+  font-weight: 700;
+}
+kbd,
+pre {
+  font-family: "IBM Plex Mono", ui-monospace, monospace;
 }
 .app-shell {
   height: 100vh;
-  min-height: 0;
   display: grid;
   grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: var(--rule);
   overflow: hidden;
-  background: #151a1e;
-  color: #e5ecec;
-  --surface: #1d252a;
-  --elevated: #242c32;
-  --line: #38434a;
-  --muted: #9aa8aa;
-  --faint: #6f7b7e;
-  --teal: #2eb6a6;
-  --amber: #dfa14a;
-}
-.app-shell.process-window {
-  display: block;
-  overflow-x: hidden;
-  overflow-y: auto;
+  background: var(--line);
 }
 .app-content {
   min-height: 0;
   overflow: hidden;
-  display: flex;
-  flex-direction: column;
 }
-.app-shell[data-theme="light"] {
-  background: #f2f5f5;
-  color: #192024;
-  --surface: #fff;
-  --elevated: #e7eeee;
-  --line: #c8d1d1;
-  --muted: #526365;
-  --faint: #748384;
+
+/* Category colours, shared by every list, tile, and recipe step. */
+.time-domain {
+  background: var(--red);
+  color: var(--on-red);
 }
-.detail-title {
+.spectral {
+  background: var(--blue);
+  color: var(--on-blue);
+}
+.edit-and-mix {
+  background: var(--yellow);
+  color: var(--on-yellow);
+}
+.utilities {
+  background: var(--panel);
+  color: var(--ink);
+}
+
+.primary-button,
+.secondary-button,
+.cancel-button {
+  border: var(--rule-thin) solid var(--edge);
+  font-weight: 700;
+}
+.primary-button {
   display: flex;
   align-items: center;
-}
-.icon-button,
-.avatar {
-  color: var(--muted);
-  background: transparent;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 0 20px;
   border: 0;
+  background: var(--blue);
+  color: var(--on-blue);
+  font-size: 16px;
 }
-.icon-button {
-  font-size: 21px;
-  margin-left: 15px;
+.primary-button:hover:not(:disabled) {
+  background: var(--color-brand-700);
 }
-.avatar {
-  border: 1px solid var(--line);
-  border-radius: 50%;
-  width: 30px;
-  height: 30px;
-  font:
-    11px "IBM Plex Mono",
-    monospace;
+.primary-button:focus-visible {
+  outline-color: var(--yellow);
+  outline-offset: -6px;
+}
+.secondary-button {
+  flex: none;
+  min-height: 40px;
+  padding: 0 14px;
+  background: var(--panel);
+  color: var(--ink);
+  font-size: 14px;
+}
+.secondary-button:hover:not(:disabled) {
+  background: var(--elevated);
+}
+.cancel-button {
+  min-height: 34px;
+  padding: 0 12px;
+  border-color: var(--danger);
+  background: transparent;
+  color: var(--danger);
+  font-size: 14px;
+}
+.cancel-button:hover {
+  background: var(--red);
+  color: var(--on-red);
+}
+.text-button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font-size: 14px;
+  font-weight: 700;
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.app-icon {
+  flex: none;
+  width: 20px;
+  height: 20px;
+}
+.status-square {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border: var(--rule-thin) solid var(--edge);
+  background: var(--panel);
+}
+.status-square.valid {
+  background: var(--blue);
+}
+.status-square.waiting {
+  background: var(--yellow);
+}
+.empty-state {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+  padding: 28px 22px;
+}
+.empty-state strong {
+  font-size: 17px;
+}
+.empty-state p {
+  margin-bottom: 6px;
+  color: var(--muted);
+  font-size: 14px;
+}
+.report {
+  max-height: 320px;
+  margin: 8px 0 0;
+  padding: 12px;
+  overflow: auto;
+  border: var(--rule-thin) solid var(--edge);
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 13px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  user-select: text;
 }
