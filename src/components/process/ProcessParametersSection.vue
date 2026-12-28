@@ -1,76 +1,62 @@
 <script setup lang="ts">
+import { computed } from "vue";
 import type { ModeDefinition, ParameterDefinition, ParameterValue } from "../../processes";
 import ProcessParameterField from "./ProcessParameterField.vue";
+import StepSection from "./StepSection.vue";
 
-defineProps<{
+const props = defineProps<{
+  state?: string;
   mode: ModeDefinition;
   values: Record<string, ParameterValue>;
   issueFor: (field: string) => string | undefined;
+  generalIssue: string;
 }>();
-defineEmits<{
+const emit = defineEmits<{
   setNumber: [parameter: ParameterDefinition, value: string];
   setValue: [parameterId: string, value: ParameterValue];
-  chooseBreakpoint: [parameter: ParameterDefinition];
-  touched: [];
+  chooseFile: [parameter: ParameterDefinition];
+  touched: [field: string];
 }>();
+const basic = computed(() => props.mode.parameters.filter((item) => !item.advanced));
+const advanced = computed(() => props.mode.parameters.filter((item) => item.advanced));
+const listeners = {
+  setNumber: (item: ParameterDefinition, value: string) => emit("setNumber", item, value),
+  setValue: (id: string, value: ParameterValue) => emit("setValue", id, value),
+  chooseFile: (item: ParameterDefinition) => emit("chooseFile", item),
+  touched: (field: string) => emit("touched", field),
+};
 </script>
 
 <template>
-  <section class="form-section">
-    <div class="section-heading">
-      <span class="step-index">03</span>
-      <div>
-        <h2>Parameters</h2>
-        <p>Safe starting values are prefilled; adjust them for your material.</p>
-      </div>
-    </div>
+  <StepSection
+    :number="3"
+    title="Parameters"
+    :hint="
+      mode.parameters.length
+        ? 'Safe starting values are filled in; adjust them for your material.'
+        : 'This mode has nothing to adjust.'
+    "
+    :state="state"
+  >
+    <p v-if="generalIssue" class="field-error" role="alert">{{ generalIssue }}</p>
     <ProcessParameterField
-      v-for="parameter in mode.parameters.filter((item) => !item.advanced)"
-      :key="parameter.id"
+      v-for="parameter in basic"
+      :key="`${mode.id}-${parameter.id}`"
       :parameter="parameter"
       :value="values[parameter.id]"
       :issue="issueFor(`parameter.${parameter.id}`)"
-      @set-number="(item, value) => $emit('setNumber', item, value)"
-      @set-value="(id, value) => $emit('setValue', id, value)"
-      @choose-breakpoint="(item) => $emit('chooseBreakpoint', item)"
-      @touched="$emit('touched')"
+      v-on="listeners"
     />
-    <details
-      v-if="mode.parameters.some((parameter) => parameter.advanced)"
-      class="advanced-parameters"
-    >
-      <summary>
-        Advanced parameters
-        <small>{{ mode.parameters.filter((parameter) => parameter.advanced).length }}</small>
-      </summary>
+    <details v-if="advanced.length" class="advanced-parameters">
+      <summary>Advanced parameters ({{ advanced.length }})</summary>
       <ProcessParameterField
-        v-for="parameter in mode.parameters.filter((item) => item.advanced)"
-        :key="parameter.id"
+        v-for="parameter in advanced"
+        :key="`${mode.id}-${parameter.id}`"
         :parameter="parameter"
         :value="values[parameter.id]"
         :issue="issueFor(`parameter.${parameter.id}`)"
-        @set-number="(item, value) => $emit('setNumber', item, value)"
-        @set-value="(id, value) => $emit('setValue', id, value)"
-        @choose-breakpoint="(item) => $emit('chooseBreakpoint', item)"
-        @touched="$emit('touched')"
+        v-on="listeners"
       />
     </details>
-  </section>
+  </StepSection>
 </template>
-
-<style scoped>
-@reference "../../styles.css";
-
-.advanced-parameters {
-  @apply mt-4 border-t border-muted pt-3.5;
-
-  & summary {
-    @apply cursor-pointer text-sm text-primary;
-  }
-
-  & summary small {
-    @apply ml-1.5 text-[11px] text-dimmed;
-    font-family: "IBM Plex Mono", monospace;
-  }
-}
-</style>

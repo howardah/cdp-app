@@ -1,7 +1,17 @@
 import { invoke } from "@tauri-apps/api/core";
-import type { RunProcessRequest } from "../processes";
+import type { InspectedFile, RunProcessRequest } from "../processes";
 
 export type RunStatus = "queued" | "running" | "cancelling" | "completed" | "failed" | "cancelled";
+export interface RunArtifact {
+  path: string;
+  fileType?: string;
+  sizeBytes?: number;
+  playable?: boolean;
+  /** False once the file has been moved or deleted. */
+  available?: boolean;
+  /** Printed output of processes that report instead of writing a file. */
+  text?: string;
+}
 export interface RunSnapshot {
   runId: string;
   processId?: string;
@@ -9,13 +19,19 @@ export interface RunSnapshot {
   status: RunStatus;
   queuePosition?: number;
   error?: string;
-  artifacts?: { path: string; fileType?: string; sizeBytes?: number; playable?: boolean }[];
+  artifacts?: RunArtifact[];
 }
 export interface RunAccepted {
   runId: string;
   queuePosition: number;
 }
-const desktop = () => typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
+/** Runs that still occupy the queue. */
+export const isActive = (status: string) =>
+  status === "queued" || status === "running" || status === "cancelling";
+export const errorMessage = (error: unknown) =>
+  error instanceof Error ? error.message : String(error);
+/** False when the interface runs in a plain browser, without the Rust runtime. */
+export const desktop = () => typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
 export async function openProcessWindow(processId: string, modeId?: string): Promise<boolean> {
   if (!desktop()) return false;
   await invoke("open_process_window", { processId, modeId });
@@ -58,4 +74,11 @@ export async function allowArtifactPlayback(
 ): Promise<string | null> {
   if (!desktop()) return null;
   return invoke<string>("allow_artifact_playback", { runId, artifactIndex });
+}
+export async function inspectFile(
+  path: string,
+  expectedTypes: string[],
+): Promise<InspectedFile | null> {
+  if (!desktop()) return null;
+  return invoke<InspectedFile>("inspect_file", { path, expectedTypes });
 }

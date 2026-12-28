@@ -541,33 +541,41 @@ export function validateCatalog(catalog: readonly ProcessDefinition[]): void {
 
 validateCatalog(processCatalog);
 
+const processesById = new Map(processCatalog.map((process) => [process.id, process]));
+
 export function findProcess(id: string): ProcessDefinition | undefined {
-  return processCatalog.find((process) => process.id === id);
+  return processesById.get(id);
 }
 export function findMode(process: ProcessDefinition, id: string): ModeDefinition | undefined {
   return process.modes.find((mode) => mode.id === id);
 }
+/** Searchable text per process, built once rather than on every keystroke. */
+const searchIndex = processCatalog.map((process) => ({
+  process,
+  text: [
+    process.title,
+    process.summary,
+    process.id,
+    ...process.tags,
+    process.identity.executable,
+    process.identity.operation ?? "",
+  ]
+    .join(" ")
+    .toLocaleLowerCase(),
+}));
+
+/** Matches processes containing every search term, in any order. */
 export function searchCatalog(
   query: string,
   category?: ProcessDefinition["category"],
 ): ProcessDefinition[] {
-  const needle = query.trim().toLocaleLowerCase();
-  return processCatalog.filter(
-    (process) =>
-      (!category || process.category === category) &&
-      (!needle ||
-        [
-          process.title,
-          process.summary,
-          process.id,
-          ...process.tags,
-          process.identity.executable,
-          process.identity.operation ?? "",
-        ]
-          .join(" ")
-          .toLocaleLowerCase()
-          .includes(needle)),
-  );
+  const terms = query.toLocaleLowerCase().split(/\s+/).filter(Boolean);
+  return searchIndex
+    .filter(
+      ({ process, text }) =>
+        (!category || process.category === category) && terms.every((term) => text.includes(term)),
+    )
+    .map(({ process }) => process);
 }
 export function defaultParameterValues(mode: ModeDefinition): Record<string, unknown> {
   return Object.fromEntries(

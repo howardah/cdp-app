@@ -59,6 +59,19 @@ pub enum CdpFileType {
     Mixfile,
     DomainImage,
 }
+impl CdpFileType {
+    /// Whether an input declaring `accepted` can take a file detected as `self`.
+    ///
+    /// Cut and slice lists are ordinary text files, so detection by extension
+    /// can only ever report them as text data.
+    pub fn is_accepted_by(self, accepted: &[CdpFileType]) -> bool {
+        accepted.contains(&self)
+            || (self == Self::TextData
+                && accepted
+                    .iter()
+                    .any(|kind| matches!(kind, Self::CutsData | Self::SliceData)))
+    }
+}
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ProcessDefinition {

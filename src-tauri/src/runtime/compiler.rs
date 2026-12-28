@@ -157,6 +157,8 @@ pub fn compile_request(
     };
     Ok((
         CompiledCommand {
+            process_id: process.id.clone(),
+            mode_id: mode.id.clone(),
             binary: process.identity.executable,
             program,
             args,
@@ -284,7 +286,7 @@ pub fn validate_request_files(
                 std::fs::canonicalize(raw).map_err(|_| format!("input does not exist: {raw}"))?;
             let kind = file_type_for_path(&path)
                 .ok_or_else(|| format!("unrecognized input type: {raw}"))?;
-            if !input.file_types.contains(&kind) {
+            if !kind.is_accepted_by(&input.file_types) {
                 return Err(format!("input type is incompatible: {raw}"));
             }
             for constraint in &input.constraints {

@@ -169,6 +169,8 @@ fn composite_outputs_compile_to_distinct_named_paths() {
 #[test]
 fn fifo_queue_and_queued_cancel_are_deterministic() {
     let command = CompiledCommand {
+        process_id: "modify-speed".into(),
+        mode_id: "ratio".into(),
         binary: BinaryId::Modify,
         program: "modify".into(),
         args: vec![],
@@ -188,6 +190,8 @@ fn fifo_queue_and_queued_cancel_are_deterministic() {
 #[test]
 fn active_cancel_is_terminal_and_worker_result_cannot_resurrect_it() {
     let command = CompiledCommand {
+        process_id: "modify-speed".into(),
+        mode_id: "ratio".into(),
         binary: BinaryId::Modify,
         program: "modify".into(),
         args: vec![],
@@ -386,4 +390,65 @@ fn metadata_constraints_enforce_channels_and_relationships() {
         ),
     ]);
     assert!(validate_metadata_constraints(&mode, &metadata).is_err());
+}
+
+#[test]
+fn runs_are_listed_newest_first_and_name_their_process() {
+    let mut registry = RunRegistry::new();
+    let submitted = ["modify-speed", "sfedit-cut", "pvoc-analyze", "blur-blur"].map(|process| {
+        let command = CompiledCommand {
+            process_id: process.into(),
+            mode_id: "default".into(),
+            binary: BinaryId::Modify,
+            program: "modify".into(),
+            args: vec![],
+            output: None,
+            output_definition: OutputDefinition::None,
+        };
+        registry.enqueue(command).unwrap();
+        process.to_string()
+    });
+    let listed = registry
+        .list()
+        .into_iter()
+        .map(|run| run.process_id)
+        .collect::<Vec<_>>();
+    assert_eq!(listed, submitted.into_iter().rev().collect::<Vec<_>>());
+}
+
+#[cfg(unix)]
+#[test]
+fn reports_larger_than_the_pipe_buffer_are_captured() {
+    let command = CompiledCommand {
+        process_id: "report".into(),
+        mode_id: "default".into(),
+        binary: BinaryId::Sndinfo,
+        program: "/bin/sh".into(),
+        args: vec!["-c".into(), "head -c 200000 /dev/zero | tr '\\0' x".into()],
+        output: None,
+        output_definition: OutputDefinition::StdoutReport,
+    };
+    let mut process = PackagedRunner.spawn(&command).unwrap();
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(10);
+    let artifacts = loop {
+        if let Some(artifacts) = process.poll().unwrap() {
+            break artifacts;
+        }
+        if std::time::Instant::now() > deadline {
+            process.terminate();
+            panic!("the report blocked the child process");
+        }
+        std::thread::sleep(std::time::Duration::from_millis(10));
+    };
+    assert_eq!(artifacts[0].text.as_ref().unwrap().len(), 200_000);
+}
+
+#[test]
+fn text_files_satisfy_cut_and_slice_inputs_only() {
+    use CdpFileType::*;
+    assert!(TextData.is_accepted_by(&[CutsData]));
+    assert!(TextData.is_accepted_by(&[SliceData]));
+    assert!(TextData.is_accepted_by(&[TextData]));
+    assert!(!TextData.is_accepted_by(&[Soundfile, Breakpoint]));
+    assert!(!Soundfile.is_accepted_by(&[CutsData]));
 }
