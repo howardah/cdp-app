@@ -9,7 +9,7 @@ const connected = desktop();
 
 <template>
   <header class="topbar">
-    <div class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+    <!-- <div class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></div> -->
     <div class="brand-name"><strong>CDP</strong><small>Desktop Studio</small></div>
     <nav class="section-switch" aria-label="Explore">
       <RouterLink :to="{ name: 'navigator' }" exact-active-class="active">Processes</RouterLink>
@@ -36,7 +36,7 @@ const connected = desktop();
 <style scoped>
 .topbar {
   display: grid;
-  grid-template-columns: 64px auto auto minmax(0, 1fr) 64px;
+  grid-template-columns: auto auto minmax(0, 1fr) 64px;
   gap: var(--rule);
   height: 64px;
   background: var(--line);
